@@ -41,12 +41,12 @@ function strtok(str, sep, i=0, token="", result=[]) =
     : strtok(str, sep, i+1, str(token, str[i]), result);
 
 // Returns a substring of a given string.
-function substr(str, pos=0, len=-1, substr="") =
+function pc_substr(str, pos=0, len=-1, substr="") =
     is_undef(str) ? undef :
     pos >= len(str) ? substr :
 	len == 0 ? substr :
-	len == -1 ? substr(str, pos, len(str)-pos, substr) :
-	substr(str, pos+1, len-1, str(substr, str[pos]));
+	len == -1 ? pc_substr(str, pos, len(str)-pos, substr) :
+	pc_substr(str, pos+1, len-1, str(substr, str[pos]));
     
 // Returns the next occurrence of char in str, starting at position i.
 function strfind(str, char, i=0) =
@@ -62,15 +62,15 @@ function substr_until(str, char, pos=0, substr="") =
 function parse_kv(string, result = [], i = 0) =
     i >= len(string) ? result
     : let (next_separator = find_character(string, ",", i),
-           next_entry = parse_kv_entry(substr(string, i, next_separator - i)))
+           next_entry = parse_kv_entry(pc_substr(string, i, next_separator - i)))
       parse_kv(string, concat(result, [next_entry]), next_separator + 1);
       
 function parse_kv_entry(string) =
     let (equals_index = find_character(string, "=", 0))
       equals_index == len(string) ? [string, true]     // No value specified; equivalent to key=true
-    : let (key = substr(string, 0, equals_index))
-        string[equals_index + 1] == "{" ? [key, substr(string, equals_index + 2, len(string) - equals_index - 3)]   // Value enclosed in braces
-      : [key, substr(string, equals_index + 1, len(string) - equals_index - 1)]     // Value not enclosed in braces
+    : let (key = pc_substr(string, 0, equals_index))
+        string[equals_index + 1] == "{" ? [key, pc_substr(string, equals_index + 2, len(string) - equals_index - 3)]   // Value enclosed in braces
+      : [key, pc_substr(string, equals_index + 1, len(string) - equals_index - 1)]     // Value not enclosed in braces
     ;
 
 // Finds a character in a string, accounting for balanced braces.
@@ -174,8 +174,8 @@ function angle(a, b) = assert(!is_undef(a) && !is_undef(b), [a, b]) atan2(norm(c
     
 function values_are_close(ref, a, b) = abs(ref - a) < $poly_err_tolerance && abs(ref - b) < $poly_err_tolerance;
 
-function polygon_normal(poly) =
-    sum([ for (n=[0:len(poly)-1]) cross(poly[n], poly[(n+1) % len(poly)]) ]);
+function pc_polygon_normal(poly) =
+    pc_sum([ for (n=[0:len(poly)-1]) cross(poly[n], poly[(n+1) % len(poly)]) ]);
 
 function poly_x(poly) = [ for (p = poly) p.x ];
 
@@ -226,19 +226,19 @@ function replace_in_array(array, coords, replacement, i = 0) =
 
 function sublist(list, i, j) = i >= j ? [] : [ for (k=[i:j-1]) list[k] ];
 
-function flatten(list) = [ for (l=list, x=l) x ];
+function pc_flatten(list) = [ for (l=list, x=l) x ];
     
 function distinct(list, result = [], k = 0) =
       k >= len(list) ? result
     : list_contains(result, list[k]) ? distinct(list, result, k + 1)
     : distinct(list, concat(result, [list[k]]), k + 1);
     
-function sum(list, k = 0) = k >= len(list) ? undef : k + 1 == len(list) ? list[k] : list[k] + sum(list, k+1);
+function pc_sum(list, k = 0) = k >= len(list) ? undef : k + 1 == len(list) ? list[k] : list[k] + pc_sum(list, k+1);
 
 function reverse_list(list, reverse = true) =
     reverse ? [ for (i = [len(list)-1:-1:0]) list[i] ] : list;
         
-function repeat(n, item) = n <= 0 ? [] : [ for (i = [1:n]) item ];
+function pc_repeat(n, item) = n <= 0 ? [] : [ for (i = [1:n]) item ];
 
 // This function computes the union of two lists of numbers. The "union" of a list is the
 // list of elements that appear in at least one of the underlying lists. Multiplicity is handled
@@ -283,7 +283,7 @@ module require_puzzlecad_version(required_version) {
 
 function to_version_spec(str) = [ for (element = strtok(strip_beta(str), ".")) atof(element) ];
 
-function strip_beta(str) = let (b = index_of(str, "b")) b == -1 ? str : substr(str, 0, b);
+function strip_beta(str) = let (b = index_of(str, "b")) b == -1 ? str : pc_substr(str, 0, b);
 
 function vector_compare(v1, v2, pos = 0) =
     pos >= max(len(v1), len(v2)) ? 0 :

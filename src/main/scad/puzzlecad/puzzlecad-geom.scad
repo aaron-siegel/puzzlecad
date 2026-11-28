@@ -76,21 +76,21 @@ cube_vertex_directions = [ for (n=[0:5]) [ for (k=[0:3]) [ for (vertex=[0:1])
 ] ] ];
 
 function is_valid_orientation(string) =
-    let (face_index = index_of(cube_face_names, substr(string, 0, 2)))
-    len(string) == 4 && !is_undef(face_index) && list_contains(cube_edge_names[face_index], substr(string, 2, 2));
+    let (face_index = index_of(cube_face_names, pc_substr(string, 0, 2)))
+    len(string) == 4 && !is_undef(face_index) && list_contains(cube_edge_names[face_index], pc_substr(string, 2, 2));
 
 function mirrored_face_name(face_name) =
     cube_face_names[5 - index_of(cube_face_names, face_name)];
 
 function cube_face_rotation(face_name) =
     len(face_name) < 2 ? undef :
-    let (face_index = index_of(cube_face_names, substr(face_name, 0, 2)))
+    let (face_index = index_of(cube_face_names, pc_substr(face_name, 0, 2)))
     cube_face_rotations[face_index];
 
 function cube_edge_pre_rotation(edge_name) =
     len(edge_name) != 4 ? undef :
-    let (face_name = substr(edge_name, 0, 2),
-         edge_subname = substr(edge_name, 2, 2),
+    let (face_name = pc_substr(edge_name, 0, 2),
+         edge_subname = pc_substr(edge_name, 2, 2),
          face_index = index_of(cube_face_names, face_name),
          edge_index = index_of(cube_edge_names[face_index], edge_subname))
     cube_edge_pre_rotations[edge_index];

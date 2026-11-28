@@ -90,7 +90,7 @@ module packing_box_base(box_spec) {
     
     nonempty_layers = [
         for (z = [0:dim.z-1])
-        let (count = sum([ for (x = [0:dim.x-1], y = [0:dim.y-1]) layout[x][y][z] > 0 ? 1 : 0 ]))
+        let (count = pc_sum([ for (x = [0:dim.x-1], y = [0:dim.y-1]) layout[x][y][z] > 0 ? 1 : 0 ]))
         if (count > 0)
         z
     ];
@@ -111,9 +111,9 @@ module packing_box_base(box_spec) {
     ] ] ];
     
     cell_offset = [ for (x = [0:dim.x-1]) [ for (y = [0:dim.y-1]) [ for (z = [0:dim.z-1])
-        [ x == 0 ? 0 : sum([ for (i = [0:x-1]) cell_size[i][y][z].x ]),
-          y == 0 ? 0 : sum([ for (j = [0:y-1]) cell_size[x][j][z].y ]),
-          z == 0 ? 0 : sum([ for (k = [0:z-1]) cell_size[x][y][k].z ])
+        [ x == 0 ? 0 : pc_sum([ for (i = [0:x-1]) cell_size[i][y][z].x ]),
+          y == 0 ? 0 : pc_sum([ for (j = [0:y-1]) cell_size[x][j][z].y ]),
+          z == 0 ? 0 : pc_sum([ for (k = [0:z-1]) cell_size[x][y][k].z ])
         ]
     ] ] ];
           
@@ -257,7 +257,7 @@ module packing_box_base(box_spec) {
                 assert(is_valid_connect_annotation(connect, allow_diagonal = false), str("Invalid box connector: ", connect));
                 if (connect[0] == "f") {
                     
-                    orient = substr(connect, 1, 2);
+                    orient = pc_substr(connect, 1, 2);
                     rot = cube_face_rotation(orient);
                     face_axis = orient[0] == "x" ? 0 : orient[0] == "y" ? 1 : 2;
                     cell_scale = min(cell_size[x][y][z][(face_axis + 1) % 3], cell_size[x][y][z][(face_axis + 2) % 3]);
@@ -291,7 +291,7 @@ module packing_box_base(box_spec) {
         for (connect = connects) {
             if (connect[0] == "m") {
                 
-                orient = substr(connect, 1, 2);
+                orient = pc_substr(connect, 1, 2);
                 rot = cube_face_rotation(orient);
                 face_axis = orient[0] == "x" ? 0 : orient[0] == "y" ? 1 : 2;
                 cell_scale = min(cell_size[x][y][z][(face_axis + 1) % 3], cell_size[x][y][z][(face_axis + 2) % 3]);
@@ -358,7 +358,7 @@ module packing_box_base(box_spec) {
     
     function is_relevant_to_interior(cell) =
         let (boundary_dirs = [ for (dir = directions) if (is_undef(lookup3(box_info, cell + dir))) dir])
-        len(boundary_dirs) == 0 ? true : lookup3(box_info, cell - sum(boundary_dirs))[0] > 0;
+        len(boundary_dirs) == 0 ? true : lookup3(box_info, cell - pc_sum(boundary_dirs))[0] > 0;
 
 }
 

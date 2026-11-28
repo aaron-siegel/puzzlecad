@@ -56,10 +56,10 @@ function auto_layout_r(layers, next_joint_letter, allowed_rotations) =
         rotated_layers = [ for (dir = allowed_rotations) zyx_to_xyz(rotate_burr_info(zyx_to_xyz(layers), dir)) ],
         layout_components = [ for (rl = rotated_layers) dissect_components(rl, next_joint_letter, allowed_rotations) ],
         badness_scores = [ for (components_info = layout_components) let (components = components_info[0])
-            1e6 * sum([ for (component = components) multi_female_joint_count(component) ])
+            1e6 * pc_sum([ for (component = components) multi_female_joint_count(component) ])
                 + 1e4 * len(components)
-                + 1e2 * sum([ for (component = components) occupied_layer_count(component) ])
-                + sum([ for (component = components) zminus_connector_count(component) ])
+                + 1e2 * pc_sum([ for (component = components) occupied_layer_count(component) ])
+                + pc_sum([ for (component = components) zminus_connector_count(component) ])
         ],
         index_of_optimum = argmin(badness_scores)
     )
@@ -101,27 +101,27 @@ function first_occupied_layer(layers, z = 0) =
       layer_volume(layers[z]) > 0 ? z : first_occupied_layer(layers, z + 1);
             
 function occupied_layer_count(layers) =
-      sum([ for (z = [0:len(layers)-1]) layer_volume(layers[z]) > 0 ? 1 : 0]);
+      pc_sum([ for (z = [0:len(layers)-1]) layer_volume(layers[z]) > 0 ? 1 : 0]);
       
 function layer_volume(layer) =
-      sum([ for (y = [0:len(layer)-1], x = [0:len(layer[y])-1]) layer[y][x][0] > 0 ? 1 : 0 ]);
+      pc_sum([ for (y = [0:len(layer)-1], x = [0:len(layer[y])-1]) layer[y][x][0] > 0 ? 1 : 0 ]);
     
 function first_uncovered_layer(layers, z = 1) =
       z >= len(layers) || overhang_location_count(layers, z) > 0 ? z
     : first_uncovered_layer(layers, z + 1);
       
 function overhang_location_count(layers, z) =
-    sum([ for (y = [0:len(layers[z])-1], x = [0:len(layers[z][y])-1])
+    pc_sum([ for (y = [0:len(layers[z])-1], x = [0:len(layers[z][y])-1])
         layers[z][y][x][0] > 0 && !(layers[z-1][y][x][0] > 0) ? 1 : 0
     ]);
       
 function joint_location_count(layers, z) =
-    sum([ for (y = [0:len(layers[z])-1], x = [0:len(layers[z][y])-1])
+    pc_sum([ for (y = [0:len(layers[z])-1], x = [0:len(layers[z][y])-1])
         is_joint_location(layers, -1, x, y, z) ? 1 : 0
     ]);
 
 function multi_female_joint_count(layers) =
-    sum([ for (layer = layers, yslice = layer, cell = yslice)
+    pc_sum([ for (layer = layers, yslice = layer, cell = yslice)
           let (connect = lookup_kv(cell[1], "connect"))
           if (female_joint_count(connect, false) > 1)
               1
@@ -130,7 +130,7 @@ function multi_female_joint_count(layers) =
         ]);
 
 function zminus_connector_count(layers) =
-    sum([ for (layer = layers, yslice = layer, cell = yslice)
+    pc_sum([ for (layer = layers, yslice = layer, cell = yslice)
           let (connect = lookup_kv(cell[1], "connect"))
           female_joint_count(connect, true)
         ]);
@@ -138,8 +138,8 @@ function zminus_connector_count(layers) =
 function female_joint_count(connect_str, count_zminus_only) =
     is_undef(connect_str) ? 0 :
     let (connects = strtok(connect_str, ","))
-    sum([ for (connect = connects)
-          if (count_zminus_only && substr(connect, 0, 3) == "fz-" ||
+    pc_sum([ for (connect = connects)
+          if (count_zminus_only && pc_substr(connect, 0, 3) == "fz-" ||
               !count_zminus_only && connect[0] == "f")
               1
           else
@@ -224,7 +224,7 @@ function rotate_burr_info_markup(burr_info, orient) =
 function rotate_markup_entry(kv, orient) =
     [ kv[0],
         kv[0] == "connect" ? rotate_connects(kv[1], orient)
-      : kv[0] == "label_orient" ? str(rotate_orient(substr(kv[1], 0, 2), orient), rotate_orient(substr(kv[1], 2, 2), orient))
+      : kv[0] == "label_orient" ? str(rotate_orient(pc_substr(kv[1], 0, 2), orient), rotate_orient(pc_substr(kv[1], 2, 2), orient))
       : kv[1]
     ];
 
@@ -236,8 +236,8 @@ function rotate_connects(value, orient) =
     mkstring(rotated_connects, ",");
         
 function rotate_connect(value, orient) =
-      len(value) == 3 ? str(value[0], rotate_orient(substr(value, 1, 2), orient))
-    : len(value) == 5 ? str(value[0], rotate_orient(substr(value, 1, 2), orient), rotate_orient(substr(value, 3, 2), orient))
+      len(value) == 3 ? str(value[0], rotate_orient(pc_substr(value, 1, 2), orient))
+    : len(value) == 5 ? str(value[0], rotate_orient(pc_substr(value, 1, 2), orient), rotate_orient(pc_substr(value, 3, 2), orient))
     : value;
 
 function rotate_orient(dir, orient) =

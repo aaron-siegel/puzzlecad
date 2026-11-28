@@ -76,7 +76,7 @@ module color_3() {
 
 module color_4() {
     
-    burr_plate(repeat(8, ["x{connect=mz+y+,clabel=X}"]), $plate_width = ($burr_scale + $plate_sep) * 3);
+    burr_plate(pc_repeat(8, ["x{connect=mz+y+,clabel=X}"]), $plate_width = ($burr_scale + $plate_sep) * 3);
     
 }
 
