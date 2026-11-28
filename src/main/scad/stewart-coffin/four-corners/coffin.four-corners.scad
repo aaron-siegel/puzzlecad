@@ -43,7 +43,7 @@ module bases() {
 
 module tips() {
     
-    burr_plate(repeat(3,
+    burr_plate(pc_repeat(3,
         ["x{components={z+x+,z+y-},connect=dfz+y-}.",
          "x{components={z-x+,z-y-,x+z-}}x{components=x-z-}"]
     ));

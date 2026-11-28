@@ -83,7 +83,7 @@ module fivecolor_tips_4() {
 module fivecolor_tips(labels) {
     
     burr_plate(
-        concat(repeat(3, tip_A(labels[0])), repeat(3, tip_B(labels[1]))),
+        concat(pc_repeat(3, tip_A(labels[0])), pc_repeat(3, tip_B(labels[1]))),
         $diag_joint_scale = 0.3,
         $diag_joint_position = 0.3
     );

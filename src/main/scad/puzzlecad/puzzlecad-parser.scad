@@ -103,7 +103,7 @@ function board_num_to_burr_info(id) = [
 // Creates a burr string for a generalized Altekruse piece.
 
 function generalized_altekruse(signature, outer_width = 1) =
-    let (outer_str = mkstring(repeat(outer_width, "x")))
+    let (outer_str = mkstring(pc_repeat(outer_width, "x")))
     [ str(
         outer_str,
         generalized_altekruse_row(signature, "df"),
@@ -135,7 +135,7 @@ function generalized_altekruse_row(signature, row_spec) =
 // Now the logic for parsing string arrays into burr_info structs:
 
 function strings_to_burr_info(strings) =
-    strings[0][0] == "{" ? strings_to_burr_info_2(substr(strings[0], 1, len(strings[0])-2), remove_from_list(strings, 0))
+    strings[0][0] == "{" ? strings_to_burr_info_2(pc_substr(strings[0], 1, len(strings[0])-2), remove_from_list(strings, 0))
         : strings_to_burr_info_2(undef, strings);
 
 function strings_to_burr_info_2(globals, strings) = zyx_to_xyz(
@@ -161,7 +161,7 @@ component_ids = ".abcdefghijklmnopqrstuvwxyz+";
 valid_annotations = [ "connect", "clabel", "components", "label_orient", "label_text", "label_font", "label_hoffset", "label_voffset", "label_scale", "circle" ];
 
 function string_to_burr_info_opt_suffix(globals, string, i, result, value) =
-    substr(string, i+1, 1) == "{" ? string_to_burr_info_suffix(globals, string, i + 2, result, value)
+    pc_substr(string, i+1, 1) == "{" ? string_to_burr_info_suffix(globals, string, i + 2, result, value)
         : string_to_burr_info_next(globals, string, i + 1, result, value);
         
 function string_to_burr_info_sharp(globals, string, i, result, value) =
@@ -171,7 +171,7 @@ function string_to_burr_info_sharp(globals, string, i, result, value) =
 function string_to_burr_info_suffix(globals, string, i, result, value) =
     let (suffix_end = find_character(string, "}", i))
       suffix_end >= len(string) ? assert(false, "Invalid burr specification.")   // No closing brace
-    : string_to_burr_info_next(globals, string, suffix_end + 1, result, value, parse_annotations(substr(string, i, suffix_end - i)));
+    : string_to_burr_info_next(globals, string, suffix_end + 1, result, value, parse_annotations(pc_substr(string, i, suffix_end - i)));
 
 function string_to_burr_info_next(globals, string, i, result, value, kvmap = undef) =
     string_to_burr_info(globals, string, i, concat(result, kvmap ? [[value, kvmap]] : [[value]]));
@@ -179,27 +179,27 @@ function string_to_burr_info_next(globals, string, i, result, value, kvmap = und
 function parse_annotations(string, result = [], i = 0) =
     i >= len(string) ? result
     : let (next_separator = find_character(string, ",", i),
-           next_annotation = parse_annotation(substr(string, i, next_separator - i)))
+           next_annotation = parse_annotation(pc_substr(string, i, next_separator - i)))
       assert(list_contains(valid_annotations, next_annotation[0]), str("Invalid annotation: ", next_annotation[0]))
       parse_annotations(string, concat(result, [next_annotation]), next_separator + 1);
       
 function parse_annotation(string) =
     let (equals_index = find_character(string, "=", 0))
       equals_index == len(string) ? [string, true]     // No value specified; equivalent to key=true
-    : let (key = substr(string, 0, equals_index))
-        string[equals_index + 1] == "{" ? [key, substr(string, equals_index + 2, len(string) - equals_index - 3)]   // Value enclosed in braces
-      : [key, substr(string, equals_index + 1, len(string) - equals_index - 1)]     // Value not enclosed in braces
+    : let (key = pc_substr(string, 0, equals_index))
+        string[equals_index + 1] == "{" ? [key, pc_substr(string, equals_index + 2, len(string) - equals_index - 3)]   // Value enclosed in braces
+      : [key, pc_substr(string, equals_index + 1, len(string) - equals_index - 1)]     // Value not enclosed in braces
     ;
 
 function is_valid_connect_annotation(connect, allow_diagonal = true) =
     (
       (connect[0] == "m" || connect[0] == "f") &&
-      (len(connect) == 3 && list_contains(cube_face_names, substr(connect, 1, 2)) ||
-       len(connect) == 5 && is_valid_orientation(substr(connect, 1, 4)))
+      (len(connect) == 3 && list_contains(cube_face_names, pc_substr(connect, 1, 2)) ||
+       len(connect) == 5 && is_valid_orientation(pc_substr(connect, 1, 4)))
     ) || (
       allow_diagonal && connect[0] == "d" && (connect[1] == "m" || connect[1] == "f") &&
-      (len(connect) == 6 && is_valid_orientation(substr(connect, 2, 4)) ||
-       len(connect) == 7 && connect[6] == "~" && is_valid_orientation(substr(connect, 2, 4)))
+      (len(connect) == 6 && is_valid_orientation(pc_substr(connect, 2, 4)) ||
+       len(connect) == 7 && connect[6] == "~" && is_valid_orientation(pc_substr(connect, 2, 4)))
     );
 
 function wrap(burr_map) =

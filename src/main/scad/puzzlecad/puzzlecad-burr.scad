@@ -54,18 +54,18 @@ module burr_plate(burr_specs, num_copies = 1) {
     
     layout_burr_infos = $auto_layout ? auto_layout_plate(burr_infos) : burr_infos;
     
-    expanded_burr_infos = flatten(copies(num_copies, layout_burr_infos));
+    expanded_burr_infos = pc_flatten(copies(num_copies, layout_burr_infos));
     
     burr_plate_r(expanded_burr_infos);
     
     if ($detached_joints) {
         // If using $detached_joints, we need to render the detached joints separately.
-        male_joint_count = sum([
+        male_joint_count = pc_sum([
           for (burr_info = expanded_burr_infos, layer = burr_info, row = layer, voxel = row)
           let (connect = lookup_kv(voxel[1], "connect"))
           connector_type(connect) == "m" && connector_prefixes(connect) == "" ? 1 : 0
         ]);
-        male_diag_joint_count = sum([
+        male_diag_joint_count = pc_sum([
           for (burr_info = expanded_burr_infos, layer = burr_info, row = layer, voxel = row)
           let (connect = lookup_kv(voxel[1], "connect"))
           connector_type(connect) == "m" && connector_prefixes(connect) == "d" ? 1 : 0
@@ -170,7 +170,7 @@ module burr_piece_base(burr_spec, test_poly = undef) {
         
     // Number of voxels with diagonal components specified
     
-    diagonal_component_count = sum([ for (plane = aux, column = plane, cell = column)
+    diagonal_component_count = pc_sum([ for (plane = aux, column = plane, cell = column)
         len(strtok(lookup_kv(cell, "components", default = ""), ","))
     ]);
     
@@ -246,7 +246,7 @@ module burr_piece_base(burr_spec, test_poly = undef) {
                 is_valid_clabel =
                     is_undef(clabel) ||
                     len(clabel) == 1 ||
-                    len(clabel) == 3 && is_valid_orientation(str(substr(orient, 0, 2), substr(clabel, 1, 2)));
+                    len(clabel) == 3 && is_valid_orientation(str(pc_substr(orient, 0, 2), pc_substr(clabel, 1, 2)));
                 assert(is_valid_clabel, str("Invalid clabel: ", clabel));
                 
                 assert(is_undef(clabel) || len(clabel) == 3 || len(orient) == 4, str("No orientation specified for clabel: ", clabel));
@@ -271,7 +271,7 @@ module burr_piece_base(burr_spec, test_poly = undef) {
                             male_connector_cutout(orient);
                         } else {
                             // If using $detached_joints, we also render "m" connectors as "f"
-                            female_connector(orient, clabel[0], substr(clabel, 1, 2));
+                            female_connector(orient, clabel[0], pc_substr(clabel, 1, 2));
                         }
                     }
                     
@@ -369,12 +369,12 @@ module burr_piece_base(burr_spec, test_poly = undef) {
             if (is_diagonal) {
                 if (type == "m" && !$detached_joints) {
                     translate(cw(scale_vec, [x, y, z]))
-                    male_diag_snap_connector(substr(connect, 2, 4), clabel[0], twist = list_contains(suffixes, "~"));
+                    male_diag_snap_connector(pc_substr(connect, 2, 4), clabel[0], twist = list_contains(suffixes, "~"));
                 }
             } else {
                 if (type == "m" && !$detached_joints) {
                     translate(cw(scale_vec, [x, y, z]))
-                    male_connector(substr(connect, 1, 4), clabel[0], substr(clabel, 1, 2));
+                    male_connector(pc_substr(connect, 1, 4), clabel[0], pc_substr(clabel, 1, 2));
                 }
             }
             
@@ -405,7 +405,7 @@ module burr_piece_component(burr_info, component_id, test_poly = undef) {
     // First generate faces for all the "unpaired" cell-faces (those without a touching face
     // on the adjacent cell)
     
-    faces = flatten( [
+    faces = pc_flatten( [
     
         for (x=[0:xlen-1], y=[0:ylen-1], z=[0:zlen-1])
         let (cell = [x, y, z])
@@ -522,7 +522,7 @@ module burr_piece_component_diag(burr_info, component_id, test_poly = undef) {
         ] ] ]
     ] ] ];
         
-    faces = flatten( [
+    faces = pc_flatten( [
     
         for (x=[0:xlen-1], y=[0:ylen-1], z=[0:zlen-1])
         let (cell = [x, y, z])
@@ -554,7 +554,7 @@ module burr_piece_component_diag(burr_info, component_id, test_poly = undef) {
         
         )
         
-        let (face_bodies = flatten([
+        let (face_bodies = pc_flatten([
             !cfe_facing ? [[inset_cube_center, inset_face_center, inset_edge_center]] : [],
             !cfv_facing ? [[inset_cube_center, inset_vertex, inset_face_center]] : [],
             !cev_facing ? [[inset_cube_center, inset_edge_center, inset_vertex]] : [],
@@ -649,7 +649,7 @@ function expand_components_list(components, i = 0) =
     is_undef(components) ? undef
       : i >= len(components) ? []
       : components[i][0] == "s" ?
-        let (slice_faces = [ substr(components[i], 1, 2), substr(components[i], 3, 2) ])
+        let (slice_faces = [ pc_substr(components[i], 1, 2), pc_substr(components[i], 3, 2) ])
         concat(
           slice_faces,
           [ for (face_name = cube_face_names, edge_dir = slice_faces)
@@ -1053,8 +1053,8 @@ module tapered_pentagon(size, center = false, clipped = false) {
 module connector_label(parity, orient, label, explicit_label_orient) {
 
     label_depth = 0.5;
-    label_orient = len(orient) == 4 ? mirrored_face_name(substr(orient, 2, 2)) : explicit_label_orient;
-    label_rot = cube_edge_pre_rotation(str(substr(orient, 0, 2), label_orient));
+    label_orient = len(orient) == 4 ? mirrored_face_name(pc_substr(orient, 2, 2)) : explicit_label_orient;
+    label_rot = cube_edge_pre_rotation(str(pc_substr(orient, 0, 2), label_orient));
     label_translate = $burr_scale / 3 - $burr_inset + (label_depth / 2 + $joint_inset - 10 * iota) * parity;
 
     assert(!is_undef(label_rot), str("Invalid label orientation: ", orient, label_orient));
@@ -1086,7 +1086,7 @@ module puzzle_label(options, scale_vec) {
     
     if (label_orient && label_text) {
         
-        face_dir_str = substr(label_orient, 0, 2);
+        face_dir_str = pc_substr(label_orient, 0, 2);
         rot1 = cube_face_rotation(face_dir_str);
         rot2 = cube_edge_pre_rotation(label_orient);
         face_dir = lookup_kv(direction_map, face_dir_str);
@@ -1149,7 +1149,7 @@ function parse_connector_spec_2(spec, i = 0) =
       i == len(spec) ? undef
     : spec[i] == "m" || spec[i] == "f"
     ? let (suffix_pos = spec[len(spec) - 1] == "~" ? len(spec) - 1 : len(spec))
-      [substr(spec, 0, i), spec[i], substr(spec, i + 1, suffix_pos - i - 1), substr(spec, suffix_pos, len(spec) - suffix_pos)]
+      [pc_substr(spec, 0, i), spec[i], pc_substr(spec, i + 1, suffix_pos - i - 1), pc_substr(spec, suffix_pos, len(spec) - suffix_pos)]
     : parse_connector_spec_2(spec, i + 1);
 
 /******* Bounding box computation *******/

@@ -46,7 +46,7 @@ module beveled_prism(polygon, height, center = false) {
     top = [ for (p = polygon) [ p.x, p.y, height ] ];
         
     assert(
-        norm(unit_vector(polygon_normal(top)) - [0, 0, -1]) < $poly_err_tolerance,
+        norm(unit_vector(pc_polygon_normal(top)) - [0, 0, -1]) < $poly_err_tolerance,
         "beveled_prism: faces of the specified polygon must wind clockwise."
     );
 
@@ -82,7 +82,7 @@ function make_poly(faces) =
     make_poly_2(remove_degeneracies(merged_faces));
     
 function make_poly_2(faces) =
-    let (points = flatten(faces))
+    let (points = pc_flatten(faces))
     let (point_index = make_point_index(quicksort_points(points)))
     let (mapped_faces = [ for (f=faces) [ for (p=f) index_of_point(point_index, p) ] ])
     let (reordered_faces = reorder_faces(mapped_faces))
@@ -137,7 +137,7 @@ function is_sequential_triplet_in_face(face, points, j = 0) =
     : is_sequential_triplet_in_face(face, points, j + 1);
 
 function num_faces_containing(faces, point) =
-    sum([ for (face = faces) face_contains_point(face, point) ? 1 : 0 ]);
+    pc_sum([ for (face = faces) face_contains_point(face, point) ? 1 : 0 ]);
         
 function face_contains_point(face, point, i = 0) =
       i >= len(face) ? false
@@ -154,7 +154,7 @@ function merge_coplanar_faces(faces) =
 
 function merge_coplanar_faces_once(faces, i = 0) =
       i >= len(faces) ? faces
-    : ( let (face_normal = polygon_normal(faces[i]))
+    : ( let (face_normal = pc_polygon_normal(faces[i]))
         let (amalgamated_face_info = find_mergeable_face(faces, i, face_normal, i+1))
         is_undef(amalgamated_face_info) ? merge_coplanar_faces_once(faces, i+1)
           : // We found a way to merge another face with face i.
@@ -192,7 +192,7 @@ function find_mergeable_face(faces, face_index, face_normal, j) =
 
     : ( let (face1 = faces[face_index],
              face2 = faces[j],
-             face2_normal = polygon_normal(faces[j]),
+             face2_normal = pc_polygon_normal(faces[j]),
              face1_d = unit_vector(face_normal) * face1[0],
              face2_d = unit_vector(face2_normal) * face2[0])
              
@@ -251,8 +251,8 @@ function is_valid_edge_pair(face1, face2, i, j) =
     let(p = face1[i], q = face1[(i+1) % len(face1)])
     norm(p - face2[j]) < $poly_err_tolerance &&
     norm(q - face2[(j-1+len(face2)) % len(face2)]) < $poly_err_tolerance &&
-    (norm(polygon_normal(face1)) >= $poly_err_tolerance || all_points_between(face1, p, q)) &&
-    (norm(polygon_normal(face2)) >= $poly_err_tolerance || all_points_between(face2, p, q));
+    (norm(pc_polygon_normal(face1)) >= $poly_err_tolerance || all_points_between(face1, p, q)) &&
+    (norm(pc_polygon_normal(face2)) >= $poly_err_tolerance || all_points_between(face2, p, q));
 
 function all_points_between(points, p, q, i = 0) =
       i >= len(points) ? true
@@ -291,7 +291,7 @@ function reorder_face(face) =
 
 function remove_unused_vertices(vertices, faces) = let(
     used_vertices = [ for (v = [0:len(vertices)-1]) len(faces_containing_vertex(faces, v)) > 0 ],
-    new_vertices = flatten([ for (v = [0:len(vertices)-1])
+    new_vertices = pc_flatten([ for (v = [0:len(vertices)-1])
                 len(faces_containing_vertex(faces, v)) > 0 ? [vertices[v]] : []
             ]),
     mapped_vertices = [ for (vertex = vertices) index_of(new_vertices, vertex) ],
@@ -370,7 +370,7 @@ function find_duplicate(sorted_list, i = 0) =
         
 function find_degenerate_face(points, faces, i = 0) =
       i >= len(faces) ? undef
-    : let (face_normal = polygon_normal([ for (p = faces[i]) points[p] ]))
+    : let (face_normal = pc_polygon_normal([ for (p = faces[i]) points[p] ]))
       !(norm(face_normal) >= $poly_err_tolerance) ? i
     : find_degenerate_face(points, faces, i + 1);
     
@@ -387,7 +387,7 @@ function find_noncoplanar_face(points, faces, i = 0) =
     : find_noncoplanar_face(points, faces, i + 1);
     
 function is_coplanar_polygon(poly) =
-    let (polygon_normal = polygon_normal(poly),
+    let (polygon_normal = pc_polygon_normal(poly),
          nonmatching_vertices = [ for (i = [0:len(poly)-1])
              let (a = poly[i], b = poly[(i+1) % len(poly)], c = poly[(i+2) % len(poly)])
              let (normal = cross(b - a, c - b))
@@ -435,7 +435,7 @@ function make_beveled_poly_normalized(vertices, faces) =
         : !is_undef($burr_bevel_adjustments) ? parse_bevel_adjustments($burr_bevel_adjustments)
         : [],
     
-    face_normals = [ for (face=faces) polygon_normal([ for (v=face) vertices[v] ]) ],
+    face_normals = [ for (face=faces) pc_polygon_normal([ for (v=face) vertices[v] ]) ],
         
     // faces_containing[v] is a list of all the face ids containing vertex id v.
     faces_containing =
@@ -642,18 +642,18 @@ function outer_bevel_to_bevel_adj(dim, outer_bevel) =
 
 function parse_bevel_adjustments(bevel_adj_string) =
     let (kv_map = parse_kv(bevel_adj_string))
-    flatten([ for (entry = kv_map)
+    pc_flatten([ for (entry = kv_map)
         assert(is_valid_bevel_adj(entry[0]), "Invalid $burr_bevel_adjustments.")
         let (value = atof(entry[1]))
         len(entry[0]) == 3     // Must be of the form z+o
-            ? let (face_name = substr(entry[0], 0, 2),
+            ? let (face_name = pc_substr(entry[0], 0, 2),
                    face_id = index_of(cube_face_names, face_name))
               [ for (edge_name = cube_edge_names[face_id]) [ str(face_name, edge_name), value ] ]
             : [ [ entry[0], value ] ]
     ]);
 
 function is_valid_bevel_adj(bevel_adj) =
-    list_contains(cube_face_names, substr(bevel_adj, 0, 2)) &&
+    list_contains(cube_face_names, pc_substr(bevel_adj, 0, 2)) &&
        len(bevel_adj) == 2
     || len(bevel_adj) == 3 && bevel_adj[2] == "o"
     || is_valid_orientation(bevel_adj);
@@ -661,11 +661,11 @@ function is_valid_bevel_adj(bevel_adj) =
 function resolve_bevel_for_edge(default_bevel, bevel_adjustments, xmin, xmax, ymin, ymax, zmin, zmax, p, q, i = 0) =
       i >= len(bevel_adjustments) ? default_bevel
     : let (adj_type = bevel_adjustments[i][0], adj = bevel_adjustments[i][1])
-      let (face_name = substr(adj_type, 0, 2))
+      let (face_name = pc_substr(adj_type, 0, 2))
       assert(list_contains(cube_face_names, face_name) || is_valid_orientation(adj_type))
       let (is_on_face = is_edge_on_outer_face(face_name, xmin, xmax, ymin, ymax, zmin, zmax, p, q))
       is_on_face && len(adj_type) == 2 ? adj
-    : let (orth_face_name = substr(adj_type, 2, 2))
+    : let (orth_face_name = pc_substr(adj_type, 2, 2))
       is_on_face && is_edge_on_outer_face(orth_face_name, xmin, xmax, ymin, ymax, zmin, zmax, p, q) ? adj
     : resolve_bevel_for_edge(default_bevel, bevel_adjustments, xmin, xmax, ymin, ymax, zmin, zmax, p, q, i + 1);
 
